@@ -46,8 +46,8 @@ $buildInfo = [ordered]@{
 $buildInfo | ConvertTo-Json | Set-Content -Encoding UTF8 "dist\AsgardExporter\BUILD_INFO.json"
 $release = Join-Path $PSScriptRoot "release"
 New-Item -ItemType Directory -Force $release | Out-Null
-$zip = Join-Path $release "AsgardExporter_Windows_v18_NoRemaster.zip"
+$zip = Join-Path $release "AsgardExporter_Windows.zip"
 Compress-Archive -Path "dist\AsgardExporter" -DestinationPath $zip -Force
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  AsgardExporter_Windows_v18_NoRemaster.zip" | Set-Content -Encoding ascii (Join-Path $release "SHA256SUMS.txt")
+"$hash  AsgardExporter_Windows.zip" | Set-Content -Encoding ascii (Join-Path $release "SHA256SUMS.txt")
 Write-Host "Created $zip"
