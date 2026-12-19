@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.build-venv/
+build/
+dist/
+release/
+*.spec.bak
+effect_reference_index.json
+*.dat
+*.DAT
+*.db
+*.zip
+*.log
+settings.json
