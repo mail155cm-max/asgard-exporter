@@ -6,8 +6,12 @@ AsgardのDAT素材をプレビュー・書き出しする非公式のWindows向�
 
 ## 版の選び方
 
+> [!IMPORTANT]
+> **基本、ダウンロードされる方はノーリマスター版を使ってください！**
+> リマスター版はHQx用に外部FFmpegの設定が必要ですが、その案内は入れていません。FFmpegの設定が分かる方だけ、リマスター版をどうぞ。
+
+- [リマスターなし版](no-remaster/README.md)：**通常はこちら。** nearest で拡大します。MP4 には外部FFmpegが必要です。
 - [リマスターあり版](remaster/README.md) は HQx に対応しています。HQx と MP4 には外部FFmpegが必要です。
-- [リマスターなし版](no-remaster/README.md) は nearest で拡大します。MP4 には外部FFmpegが必要です。
 
 Windowsでのビルド方法は各版の BUILD_JA.md を参照してください。
 ゲームのDAT・画像・音声・DBは含めていません。素材は利用条件を確認して用意してください。
