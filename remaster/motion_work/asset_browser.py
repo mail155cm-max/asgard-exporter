@@ -88,11 +88,16 @@ def database_sources(path):
         for p in sorted(candidates, key=lambda p: ("/worlds/main/" not in p.as_posix().lower(), str(p))):
             result[names[p.name.lower()]].append(p)
     elif path.is_file() and path.suffix.lower() == ".zip":
+        # Some Bifrost releases use Windows separators in ZIP member names.
+        # Normalize for matching/sorting only; ZipFile.read needs the exact member.
+        def normalized(name):
+            return name.replace("\\", "/").lower()
         with zipfile.ZipFile(path) as z:
-            members = sorted(z.namelist(), key=lambda n: ("/worlds/main/" not in n.lower(), n))
+            members = sorted(z.namelist(), key=lambda n: ("/worlds/main/" not in normalized(n), normalized(n), n))
         for name in members:
-            base = name.rsplit("/", 1)[-1].lower()
-            if base in names and "/data/definitions/" in name.lower():
+            logical = normalized(name)
+            base = logical.rsplit("/", 1)[-1]
+            if base in names and "/data/definitions/" in logical:
                 result[names[base]].append(DatabaseMember(path, name))
     else:
         raise ValueError("BifrostフォルダまたはZIPを指定してください。")
