@@ -17,6 +17,7 @@ class Skill:
     key: str
     name: str
     values: dict
+    casting_time_ms: int | None = None
 
 
 def skill_records(skilldb, visualdb):
@@ -27,8 +28,23 @@ def skill_records(skilldb, visualdb):
     for row in read_table(skilldb):
         key = row.get("SkillKey")
         if key and key in visuals:
-            result.append(Skill(key, row.get("Name") or key, visuals[key]))
+            # SkillDB stores CastingTime in milliseconds. Keep it separate from
+            # SkillVisualDB's EffectApplicationDelayMilliseconds (server effect timing).
+            try:
+                cast = int(row.get("CastingTime", ""))
+                if not 0 <= cast <= 10000:
+                    cast = None
+            except (TypeError, ValueError):
+                cast = None
+            result.append(Skill(key, row.get("Name") or key, visuals[key], cast))
     return result
+
+
+def preview_cast_default(skill):
+    """Return the bounded DB-based preview default and its visible provenance."""
+    if skill.casting_time_ms is None:
+        return 0, "SkillDBの詠唱時間が未取得・範囲外のため仮0ms"
+    return skill.casting_time_ms, f"SkillDB.CastingTime {skill.casting_time_ms}ms（初期値）"
 
 
 def visual_number(skill, field):
