@@ -11,7 +11,7 @@ from PIL import ImageTk
 from asset_browser import (effect_definition, effect_graph_preview, preview_motion,
                            save_selection, search_key)
 from skill_assets import (PHASES, export_skill_set, human_entry, skill_records, sound_wave, equipment_choices,
-                          visual_number, skill_sound_candidates, equipment_index)
+                          visual_number, skill_sound_candidates, equipment_index, preview_cast_default)
 from human_scene import human_track, motion_action, build_skill_scene
 from scene_audio import mix_scene_audio, mux_audio
 
@@ -334,6 +334,7 @@ class SkillPanel:
         self.copy_button.configure(state="normal")
         detail_text = ("\n".join("  ".join(f"{label} {s.values.get(key, '0')}" for label, key in PHASES[i:i+2])
                                   for i in range(0, len(PHASES), 2)) +
+                       "\n" + preview_cast_default(s)[1] +
                        "\n演出後の効果確定まで " + s.values.get("EffectApplicationDelayMilliseconds", "0") + " ms")
         self.details.configure(state="normal")
         self.details.delete("1.0", "end")
@@ -484,17 +485,22 @@ class SkillPanel:
         if not self.current or not self.human:
             self.status.set("スキルと人体DATを選択してください。")
             return
+        scene_skill, scene_files = self.current, self.files
+        scene_body, scene_head, scene_direction = self.human, self.head, int(self.direction.get())
+        initial_cast, cast_source = preview_cast_default(scene_skill)
         win = tk.Toplevel(self.root)
-        win.title("発動者・命中者の合成プレビュー")
+        win.title("発動者・命中者の合成プレビュー："+scene_skill.name)
         win.geometry("860x640")
         bar = ttk.Frame(win, padding=8)
         bar.pack(fill="x")
-        cast, hit, distance = tk.StringVar(value="0"), tk.StringVar(value="400"), tk.StringVar(value="160")
+        cast, hit, distance = tk.StringVar(value=str(initial_cast)), tk.StringVar(value="400"), tk.StringVar(value="160")
         flight = tk.BooleanVar(value=False)
         for label, var in (("発動までms", cast), ("着弾までms", hit), ("横距離px", distance)):
             ttk.Label(bar, text=label).pack(side="left")
             ttk.Entry(bar, textvariable=var, width=6).pack(side="left", padx=3)
         ttk.Checkbutton(bar, text="飛翔を仮表示", variable=flight).pack(side="left")
+        ttk.Label(win, text=cast_source+"。発動・着弾時間は手入力で変更可。着弾400msは仮値。",
+                  wraplength=800).pack(fill="x", padx=8)
         targetbar = ttk.Frame(win, padding=8)
         targetbar.pack(fill="x")
         target_body = tk.StringVar(value="発動者と同じ")
@@ -596,8 +602,8 @@ class SkillPanel:
             state["frames"] = []
             state["generation"] += 1
             generation = state["generation"]
-            skill, files, body, head, direction, f = (self.current, self.files, self.human, self.head,
-                                                       int(self.direction.get()), flight.get())
+            skill, files, body, head, direction, f = (scene_skill, scene_files, scene_body, scene_head,
+                                                       scene_direction, flight.get())
             tb, th = target_body.get(), target_head.get()
             try:
                 if tb == "発動者と同じ":

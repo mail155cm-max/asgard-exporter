@@ -73,6 +73,36 @@ class SkillBrowserTests(unittest.TestCase):
         self.assertTrue((out / "TargetSound_1.wav").exists())
         self.assertEqual(json.loads((out / "skill.json").read_text(encoding="utf-8"))["key"], "aTest")
 
+    def test_windows_zip_members_keep_original_name_and_main_priority(self):
+        archive_path = self.root / "Bifrost-0.3.9.zip"
+        legacy = "Server/Worlds/aaa/Data/definitions/skills/SkillDB.txt"
+        main = r"Server\Worlds\main\Data\definitions\skills\SkillDB.txt"
+        visual = r"Server\Worlds\main\Data\definitions\skills\SkillVisualDB.txt"
+        with zipfile.ZipFile(archive_path, "w") as z:
+            z.writestr(legacy, "//SkillKey,Name\naWrong,wrong\n")
+            # ZipInfo normally normalizes os.sep on Windows while creating an entry.
+            # Explicitly preserve the on-disk backslash name to exercise the format.
+            for member, text in ((main, "//SkillKey,Name\naTest,正拳\n"),
+                                 (visual, "//SkillKey,CasterMotion\naTest,50\n"),
+                                 (r"Server\Worlds\main\Data\legacy\SkillDB.txt", "ignored")):
+                info = zipfile.ZipInfo(member)
+                info.filename = member
+                z.writestr(info, text)
+        # When reading ZIPs Windows Python may expose slash-normalized names;
+        # DatabaseMember must use the exact name accepted by that ZipFile.
+        with zipfile.ZipFile(archive_path) as z:
+            stored = {info.orig_filename: info.filename for info in z.infolist()}
+        self.assertIn(main, stored)
+        self.assertIn(visual, stored)
+        sources = database_sources(archive_path)
+        self.assertEqual([x.member for x in sources["skilldb"]], [stored[main], legacy])
+        self.assertEqual(sources["skillvisual"][0].member, stored[visual])
+        skill = skill_records(sources["skilldb"][0], sources["skillvisual"][0])[0]
+        self.assertEqual(skill.key, "aTest")
+        self.assertEqual(visual_number(skill, "CasterMotion"), 50)
+        discovered = discover(self.root)
+        self.assertIn(sources["skillvisual"][0], discovered["skillvisual"])
+
     def test_bifrost_zip_discovery(self):
         archive_path = self.root / "Bifrost.zip"
         with zipfile.ZipFile(archive_path, "w") as z:
