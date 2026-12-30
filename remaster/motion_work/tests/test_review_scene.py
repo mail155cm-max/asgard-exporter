@@ -1,8 +1,11 @@
 """Review renderer regressions (synthetic pixel tracks, no game data)."""
+import sys
+from pathlib import Path
 import unittest
 from types import SimpleNamespace
 
 from PIL import Image
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from human_scene import Track, scene_tracks
 from review_scene import validate_review, compose_review
 
