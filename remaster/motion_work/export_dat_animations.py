@@ -81,10 +81,12 @@ def save_video(images, durations, target):
             lines.extend([f"file '{filename}'", "option framerate 1000", f"duration {effective / 1000:.3f}"])
         lines.extend([f"file 'frame_{len(images)-1:06d}.png'", "option framerate 1000"])
         (directory / "frames.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        # B-frame reordering can shorten MP4 stream/container duration for VFR
+        # even when the final PTS is correct. Keep DTS/PTS monotonic.
         command = [executable, "-hide_banner", "-loglevel", "error", "-y", "-f", "concat",
                    "-safe", "0", "-i", str(directory / "frames.txt"), "-t", f"{sum(durations)/1000:.3f}",
                    "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-fps_mode", "vfr",
-                   "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target)]
+                   "-c:v", "libx264", "-bf", "0", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target)]
         result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", **quiet_process_options())
         if result.returncode:
             target.unlink(missing_ok=True)
