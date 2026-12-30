@@ -501,6 +501,25 @@ class SkillPanel:
         ttk.Checkbutton(bar, text="飛翔を仮表示", variable=flight).pack(side="left")
         ttk.Label(win, text=cast_source+"。発動・着弾時間は手入力で変更可。着弾400msは仮値。",
                   wraplength=800).pack(fill="x", padx=8)
+        review_path = tk.StringVar()
+        review_bar = ttk.Frame(win, padding=(8, 0))
+        review_bar.pack(fill="x")
+        ttk.Label(review_bar, text="レビューJSON（任意）").pack(side="left")
+        ttk.Entry(review_bar, textvariable=review_path, state="readonly").pack(side="left", fill="x", expand=True)
+        def choose_review():
+            chosen = filedialog.askopenfilename(parent=win, filetypes=[("レビューJSON", "*.json")])
+            if chosen:
+                review_path.set(chosen)
+                flight.set(False)
+                include_audio.set(False)
+                build()
+        def clear_review():
+            review_path.set("")
+            build()
+        ttk.Button(review_bar, text="読み込む", command=choose_review).pack(side="left")
+        ttk.Button(review_bar, text="解除", command=clear_review).pack(side="left")
+        ttk.Label(win, text="レビュー指定時は開始・深度・XYだけを反映。DBは変更しません。",
+                  wraplength=800).pack(fill="x", padx=8)
         targetbar = ttk.Frame(win, padding=8)
         targetbar.pack(fill="x")
         target_body = tk.StringVar(value="発動者と同じ")
@@ -593,15 +612,19 @@ class SkillPanel:
                 win.after_cancel(state["timer"])
                 state["timer"] = None
         def build():
+            # Invalidate old output and pending jobs before validating the input.
+            # Otherwise switching manifests with invalid timing can save stale frames.
+            stop()
+            stop_audio()
+            canvas.delete("all")
+            state["frames"], state["times"], state["audio"] = [], [], None
+            state["generation"] += 1
+            generation = state["generation"]
             try:
                 c, h, d = int(cast.get()), int(hit.get()), int(distance.get())
             except ValueError:
                 status.set("時間と距離を整数で指定してください。")
                 return
-            stop()
-            state["frames"] = []
-            state["generation"] += 1
-            generation = state["generation"]
             skill, files, body, head, direction, f = (scene_skill, scene_files, scene_body, scene_head,
                                                        scene_direction, flight.get())
             tb, th = target_body.get(), target_head.get()
@@ -622,16 +645,20 @@ class SkillPanel:
             except (ValueError, OSError) as exc:
                 status.set(str(exc))
                 return
-            use_audio = include_audio.get()
-            stop_audio()
+            review_file = review_path.get()
+            use_audio = include_audio.get() and not review_file
             status.set("合成しています…")
             def job():
                 try:
-                    frames, times, warnings = build_skill_scene(skill, files, body, head, direction, c, h, d, f,
-                                                               target_b, target_h)
+                    review = None
+                    if review_file:
+                        from review_scene import load_review
+                        review = load_review(review_file, skill, files)
+                    frames, times, warnings = build_skill_scene(skill, files, body, head, direction, c, h, d,
+                                                               f and not review_file, target_b, target_h, review=review)
                     audio, audio_warnings = mix_scene_audio(skill, files, c, h, sum(times)) if use_audio else (None, [])
                     return (frames, times, warnings + audio_warnings, audio), None
-                except (ValueError, OSError, KeyError, IndexError) as exc:
+                except (ValueError, OSError, KeyError, IndexError, TypeError) as exc:
                     return None, str(exc)
             def ready(result):
                 if state["closed"] or generation != state["generation"]:

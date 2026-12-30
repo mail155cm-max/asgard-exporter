@@ -132,7 +132,7 @@ def scene_tracks(caster_idle, caster_action, target_idle, target_action, effects
         times.append(stop-start)
     return frames, times
 
-def build_skill_scene(skill, files, body, head, direction, cast_ms, hit_ms, distance, flight=False, target_body=None, target_head=None):
+def build_skill_scene(skill, files, body, head, direction, cast_ms, hit_ms, distance, flight=False, target_body=None, target_head=None, review=None):
     from skill_assets import visual_number
     from asset_browser import effect_definition, effect_graph_preview
     if not body:
@@ -174,6 +174,11 @@ def build_skill_scene(skill, files, body, head, direction, cast_ms, hit_ms, dist
             effects.append((field, Track(frames, times, bounds)))
         except (ValueError, OSError, KeyError, IndexError) as exc:
             warnings.append(f"{field} {number}: {exc}")
+    if review is not None:
+        from review_scene import compose_review
+        frames, times, notes = compose_review(caster_idle, caster, target_idle, target, effects,
+                                              cast_ms, hit_ms, distance, cast, review)
+        return frames, times, warnings + notes
     frames, times = scene_tracks(caster_idle, caster, target_idle, target, effects,
                                  cast_ms, hit_ms, distance, flight, cast)
     return frames, times, warnings
