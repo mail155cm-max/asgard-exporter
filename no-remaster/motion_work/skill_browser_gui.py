@@ -612,16 +612,19 @@ class SkillPanel:
                 win.after_cancel(state["timer"])
                 state["timer"] = None
         def build():
+            # Invalidate old output and pending jobs before validating the input.
+            # Otherwise switching manifests with invalid timing can save stale frames.
+            stop()
+            stop_audio()
+            canvas.delete("all")
+            state["frames"], state["times"], state["audio"] = [], [], None
+            state["generation"] += 1
+            generation = state["generation"]
             try:
                 c, h, d = int(cast.get()), int(hit.get()), int(distance.get())
             except ValueError:
                 status.set("時間と距離を整数で指定してください。")
                 return
-            stop()
-            canvas.delete("all")
-            state["frames"], state["times"], state["audio"] = [], [], None
-            state["generation"] += 1
-            generation = state["generation"]
             skill, files, body, head, direction, f = (scene_skill, scene_files, scene_body, scene_head,
                                                        scene_direction, flight.get())
             tb, th = target_body.get(), target_head.get()
@@ -644,7 +647,6 @@ class SkillPanel:
                 return
             review_file = review_path.get()
             use_audio = include_audio.get() and not review_file
-            stop_audio()
             status.set("合成しています…")
             def job():
                 try:
